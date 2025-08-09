@@ -1,0 +1,82 @@
+#include <stdio.h>
+
+#define MEMORY_SIZE 102400  
+
+char memory[MEMORY_SIZE];
+
+int allocated[MEMORY_SIZE];
+
+int* allocate(int size)
+{
+    int i,j,availale;
+    int total_size = size + sizeof(int); 
+    for (i=0;i<=MEMORY_SIZE-total_size;i++)
+    {
+        availale=1;
+        for (j=0;j<total_size;j++)
+        {
+            if (allocated[i+j]==1)
+            {
+                availale=0;
+                break;
+            }
+        }
+
+        if (availale)
+        {
+            
+            for (j =0;j<total_size;j++)
+            {
+                allocated[i+j]=1;
+            }
+
+            *((int*)&memory[i])=size;
+
+            return (int*)&memory[i+sizeof(int)];
+        }
+    }
+
+    return NULL;
+}
+
+
+void deallocate(int* ptr)
+{   
+    int i;
+    if (ptr == NULL) 
+    return;
+
+    char* base=(char*)ptr-sizeof(int);
+    int size= *((int*)base);
+    int total_size=size+sizeof(int);
+
+    int index=base-memory;
+
+    for (i=0;i<total_size;i++)
+    {
+        allocated[index+i]=0;
+    }
+}
+
+int main() {
+    int* mem[100];
+
+    mem[0] = allocate(128);
+    mem[1] = allocate(1024);
+    mem[2] = allocate(4096);
+
+    printf("starting allocation \n");
+    printf("mem[0] = %p (128 bytes)\n", mem[0]);
+    printf("mem[1] = %p (1024 bytes)\n", mem[1]);
+    printf("mem[2] = %p (4096 bytes)\n", mem[2]);
+
+    deallocate(mem[1]);
+    mem[1] = allocate(512);
+
+    printf("After Deallocation and Reallocation\n");
+    printf("mem[0] = %p (128 bytes)\n", mem[0]);
+    printf("mem[1] = %p (512 bytes)\n", mem[1]);
+    printf("mem[2] = %p (4096 bytes)\n", mem[2]);
+
+    return 0;
+}
